@@ -28,6 +28,7 @@ struct ChartOptions {
   var_num_t ymax;
   int showGrid;
   int markerSize;
+  int count;
 };
 
 void cmd_chart_fstr(var_num_t v, char *buf) {
@@ -83,11 +84,12 @@ void chart_draw(int x1, int y1, int x2, int y2, var_num_t *yvals, int ycount,
                 var_num_t *xvals, int xcount, struct ChartOptions *opt) {
   int *pts = (int *) malloc(sizeof(int) * ycount * 2);
   int textHeight = dev_textheight("0");
-  int textWidth = dev_textwidth("00000");
-  int drawOffsetX = x1 + textWidth + 10;
+  int textWidth5 = dev_textwidth("00000");
+  int textWidth1 = dev_textwidth("0");
+  int drawOffsetX = x1 + textWidth5 + textWidth1;
   int drawOffsetY = y1 + textHeight/2;
   int drawWidth = x2 - drawOffsetX;
-  int drawHeight = y2 - drawOffsetY - textHeight - 5;
+  int drawHeight = y2 - drawOffsetY - 3*textWidth1;
   int barWidth2 = 0;
   var_num_t ymin, ymax, xmin = 1 , xmax = ycount;
   char buf[32];
@@ -178,12 +180,12 @@ void chart_draw(int x1, int y1, int x2, int y2, var_num_t *yvals, int ycount,
       int tickPosition = drawOffsetY + drawHeight - (yy - ymin) / (ymax - ymin) * drawHeight;
       if (opt->showGrid) {
         dev_setcolor(opt->gridColor);
-        dev_line(drawOffsetX, tickPosition, drawOffsetX + drawWidth, tickPosition);
+        dev_line(drawOffsetX, tickPosition, drawOffsetX + drawWidth - 1, tickPosition);
       }
       dev_setcolor(opt->fgColor);
-      dev_line(drawOffsetX, tickPosition, drawOffsetX + 4, tickPosition);
+      dev_line(drawOffsetX, tickPosition, drawOffsetX + textWidth1, tickPosition);
       cmd_chart_fstr(yy, buf);
-      dev_setxy(drawOffsetX - dev_textwidth(buf) - 5, tickPosition - textHeight/2 + 1, 0);
+      dev_setxy(drawOffsetX - dev_textwidth(buf) - textWidth1, tickPosition - textHeight/2, 0);
       dev_print(buf);
     }
 
@@ -192,7 +194,7 @@ void chart_draw(int x1, int y1, int x2, int y2, var_num_t *yvals, int ycount,
       // bar chart
       nTicks = ycount;
     } else {
-      nTicks = (var_num_t)drawWidth / (textWidth*1.5);
+      nTicks = (var_num_t)drawWidth / (textWidth5*1.5);
     }
     stepSize = (xmax - xmin) / nTicks;
     exponent = floor(log10(stepSize));
@@ -218,7 +220,7 @@ void chart_draw(int x1, int y1, int x2, int y2, var_num_t *yvals, int ycount,
     if (axisEnd > xmax) {
       axisEnd = axisEnd - stepSize;
     }
-    if (drawOffsetX + (axisEnd - xmin) / (xmax - xmin) * drawWidth > x2 - textWidth/2) {
+    if (drawOffsetX + (axisEnd - xmin) / (xmax - xmin) * drawWidth > x2 - textWidth5/2) {
       // Prevent that last tick is to close to the right side of the plot
       axisEnd = axisEnd - stepSize;
     }
@@ -231,7 +233,7 @@ void chart_draw(int x1, int y1, int x2, int y2, var_num_t *yvals, int ycount,
         dev_line(tickPosition, drawOffsetY + drawHeight, tickPosition, drawOffsetY);
       }
       dev_setcolor(opt->fgColor);
-      dev_line(tickPosition, drawOffsetY + drawHeight, tickPosition, drawOffsetY + drawHeight - 4);
+      dev_line(tickPosition, drawOffsetY + drawHeight, tickPosition, drawOffsetY + drawHeight - textWidth1);
       cmd_chart_fstr(xx, buf);
       dev_setxy(tickPosition - dev_textwidth(buf)/2, y2 - textHeight, 0);
       dev_print(buf);
@@ -258,7 +260,7 @@ void chart_draw(int x1, int y1, int x2, int y2, var_num_t *yvals, int ycount,
     break;
   case 2:
     // Bar chart
-    barWidth2 = drawWidth / ycount / 2 - 3;
+    barWidth2 = drawWidth / ycount / 2 - textWidth1;
     barWidth2 = barWidth2 < 1 ? 1 : barWidth2;
     for (int ii = 0; ii < ycount; ii++) {
       dev_setcolor(color);
@@ -283,7 +285,7 @@ void chart_draw(int x1, int y1, int x2, int y2, var_num_t *yvals, int ycount,
   // Draw marks, values and box
   dev_settextcolor(opt->fgColor, opt->bgColor);
   if (opt->style & 0x2) {
-    // box around ploting area
+    // box around plotting area
     dev_rect(drawOffsetX, drawOffsetY, drawOffsetX + drawWidth, drawOffsetY + drawHeight, 0);
   }
   if (opt->style & 0x1) {
@@ -293,7 +295,7 @@ void chart_draw(int x1, int y1, int x2, int y2, var_num_t *yvals, int ycount,
           pts[ii * 2 + 1] >= drawOffsetY && pts[ii * 2 + 1] <= drawOffsetY + drawHeight) {
         dev_rect(pts[ii * 2] - opt->markerSize, pts[ii * 2 + 1] - opt->markerSize, pts[ii * 2] + opt->markerSize, pts[ii * 2 + 1] + opt->markerSize, 1);
         cmd_chart_fstr(yvals[ii], buf);
-        dev_setxy(pts[ii * 2] - dev_textwidth(buf)/2, pts[ii * 2 + 1] + opt->markerSize + 1, 0);
+        dev_setxy(pts[ii * 2] - dev_textwidth(buf)/2, pts[ii * 2 + 1] + opt->markerSize, 0);
         dev_print(buf);
       }
     }
@@ -308,7 +310,6 @@ void chart_draw(int x1, int y1, int x2, int y2, var_num_t *yvals, int ycount,
       }
     }
   }
-
   free(pts);
 }
 
@@ -316,7 +317,7 @@ void chart_draw(int x1, int y1, int x2, int y2, var_num_t *yvals, int ycount,
 
 //
 // PLOT xArray, yArray [, optionsMap]
-// PLOT xmin, xmax [, count] USE ...
+// PLOT xmin, xmax [, optionsMap] USE ...
 //
 void cmd_plot() {
   var_num_t x, xmin = 0, xmax = 0, dx, xstep;
@@ -328,7 +329,8 @@ void cmd_plot() {
   var_t arg1, arg2;
   var_p_t optionsMap;
   int x1 = 0, y1 = 0, x2 = os_graf_mx, y2 = os_graf_my;
-  struct ChartOptions opt = {1, 6, 0, 15, 0, 0, 7, 0, 0, 0, 0, 0, 2};
+  struct ChartOptions opt = {1, 6, 0, 15, 0, 0, 7, 0, 0, 0, 0, 0, dev_textwidth("0")/3, 0};
+  int plotFunction = 0;
 
   v_init(&arg1);
   eval(&arg1);
@@ -357,44 +359,46 @@ void cmd_plot() {
 
     v_free(&arg1);
     v_free(&arg2);
-
-    if (code_peek() == kwTYPE_SEP) {
-      // optional optionsMap
-      par_getcomma();
-      IF_PROG_ERR_RTN;
-      if (code_isvar()) {
-        optionsMap = code_getvarptr();
-        if (optionsMap->type == V_MAP) {
-          x1 = map_get_int(optionsMap, "x1", 0);
-          y1 = map_get_int(optionsMap, "y1", 0);
-          x2 = map_get_int(optionsMap, "x2", os_graf_mx);
-          y2 = map_get_int(optionsMap, "y2", os_graf_my);
-          opt.type = map_get_int(optionsMap, "type", 1);
-          opt.style = map_get_int(optionsMap, "style", 6);
-          opt.fgColor = map_get_int(optionsMap, "fgColor", 0);
-          opt.bgColor = map_get_int(optionsMap, "bgColor", 15);
-          opt.lineColor = map_get_int(optionsMap, "lineColor", 0);
-          opt.markerColor = map_get_int(optionsMap, "markerColor", 0);
-          opt.gridColor = map_get_int(optionsMap, "gridColor", 7);
-          opt.xmin = map_get_num(optionsMap, "xmin", 0);
-          opt.xmax = map_get_num(optionsMap, "xmax", 0);
-          opt.ymin = map_get_num(optionsMap, "ymin", 0);
-          opt.ymax = map_get_num(optionsMap, "ymax", 0);
-          opt.showGrid = map_get_int(optionsMap, "showGrid", 0);
-          opt.markerSize = map_get_int(optionsMap, "markerSize", 2);
-        }
-      }
-    }
-  } else {
+  }
+  else {
     xmin = v_getval(&arg1);
     xmax = v_getval(&arg2);
     v_free(&arg1);
     v_free(&arg2);
-    par_massget("i", &count);
-    if (prog_error) {
-      return;
+    plotFunction = 1;
+  }
+
+  if (code_peek() == kwTYPE_SEP) {
+    // optional optionsMap
+    par_getcomma();
+    IF_PROG_ERR_RTN;
+    if (code_isvar()) {
+      optionsMap = code_getvarptr();
+      if (optionsMap->type == V_MAP) {
+        x1 = map_get_int(optionsMap, "x1", 0);
+        y1 = map_get_int(optionsMap, "y1", 0);
+        x2 = map_get_int(optionsMap, "x2", os_graf_mx);
+        y2 = map_get_int(optionsMap, "y2", os_graf_my);
+        opt.type = map_get_int(optionsMap, "type", 1);
+        opt.style = map_get_int(optionsMap, "style", 6);
+        opt.fgColor = map_get_int(optionsMap, "fgColor", 0);
+        opt.bgColor = map_get_int(optionsMap, "bgColor", 15);
+        opt.lineColor = map_get_int(optionsMap, "lineColor", 0);
+        opt.markerColor = map_get_int(optionsMap, "markerColor", 0);
+        opt.gridColor = map_get_int(optionsMap, "gridColor", 7);
+        opt.xmin = map_get_num(optionsMap, "xmin", 0);
+        opt.xmax = map_get_num(optionsMap, "xmax", 0);
+        opt.ymin = map_get_num(optionsMap, "ymin", 0);
+        opt.ymax = map_get_num(optionsMap, "ymax", 0);
+        opt.showGrid = map_get_int(optionsMap, "showGrid", 0);
+        opt.markerSize = map_get_int(optionsMap, "markerSize", dev_textwidth("0")/3);
+        opt.count = map_get_int(optionsMap, "count", 0);
+      }
     }
-    // is there a use keyword ?
+  }
+
+  if (plotFunction) {
+    // plotting a function requires USE
     if (code_peek() == kwUSE) {
       code_skipnext();
       use_ip = code_getaddr();
@@ -407,6 +411,7 @@ void cmd_plot() {
     // .................
     border = dev_textwidth("00000");
     dx = ABS(xmax - xmin);
+    count = opt.count;
     if (count <= 0) {
       count = os_graf_mx - border;
     }
@@ -433,7 +438,6 @@ void cmd_plot() {
       code_jump(exit_ip);
     }
   }
-
   if (!prog_error) {
     chart_draw(x1, y1, x2, y2, yt, count, xt, count, &opt);
   }
@@ -465,7 +469,7 @@ void cmd_chart() {
   int y1 = 0;
   int x2 = os_graf_mx;
   int y2 = os_graf_my;
-  struct ChartOptions opt = {1, 2, 0, 15, 0, 0, 7, 0, 0, 0, 0, 0, 2};
+  struct ChartOptions opt = {1, 2, 0, 15, 0, 0, 7, 0, 0, 0, 0, 0, dev_textwidth("0")/3, 0};
 
   // chart type
   opt.type = par_getint(); IF_PROG_ERR_RTN;
