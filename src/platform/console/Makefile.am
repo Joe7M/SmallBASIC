@@ -57,6 +57,7 @@ leak-test: ${bin_PROGRAMS}
 	@for utest in $(UNIT_TESTS); do \
 		valgrind --leak-check=full --log-fd=9 9>>valgrind.log ./${bin_PROGRAMS} ${TEST_DIR}/$${utest}.bas; \
 	done;
+	grep "ERROR SUMMARY" valgrind.log
 
 fuzz-test: ${bin_PROGRAMS}
 	@for utest in $(UNIT_TESTS); do \
